@@ -50,6 +50,21 @@ class ChargeSentinelHelperTests(unittest.TestCase):
         result = HELPER.set_thresholds('BAT0', 96, 100)
         self.assertEqual(result, {'battery': 'BAT0', 'start': 96, 'end': 100})
 
+    def test_switches_presets_when_new_start_equals_current_stop(self):
+        original_write_value = HELPER.write_value
+
+        def reject_equal_thresholds(path, value):
+            if path.name == 'charge_control_start_threshold':
+                stop = int((self.battery / 'charge_control_end_threshold').read_text())
+                if value >= stop:
+                    raise HELPER.ChargeSentinelError('start must be below stop')
+            original_write_value(path, value)
+
+        with patch.object(HELPER, 'write_value', side_effect=reject_equal_thresholds):
+            result = HELPER.set_thresholds('BAT0', 80, 90)
+
+        self.assertEqual(result, {'battery': 'BAT0', 'start': 80, 'end': 90})
+
     def test_rejects_invalid_thresholds(self):
         with self.assertRaises(HELPER.ChargeSentinelError):
             HELPER.set_thresholds('BAT0', 90, 80)

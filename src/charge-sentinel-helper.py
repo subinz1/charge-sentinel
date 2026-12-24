@@ -75,7 +75,7 @@ def set_thresholds(name: str, start: int, end: int) -> dict[str, int | str]:
     current_start, current_end = read_thresholds(start_path, end_path)
 
     # Keep every intermediate state valid while moving between presets.
-    if start > current_end:
+    if start >= current_end:
         writes = [(end_path, end, current_end), (start_path, start, current_start)]
     elif end < current_start:
         writes = [(start_path, start, current_start), (end_path, end, current_end)]
