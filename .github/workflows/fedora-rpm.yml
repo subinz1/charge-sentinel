@@ -32,9 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:44
     steps:
-      - uses: actions/checkout@v4
       - name: Install RPM build tools
         run: dnf install -y git glib2 make nodejs python3 rpm-build
+      - uses: actions/checkout@v4
       - name: Build RPM
         run: make rpm
       - name: Verify RPM metadata and contents
