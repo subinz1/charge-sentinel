@@ -55,6 +55,20 @@ class ChargeCapabilitiesTests(unittest.TestCase):
         self.assertEqual(capability.start_range.to_list(), [0, 99])
         self.assertIn('pause-charging', capability.actions)
 
+    def test_linux_detects_pause_support_when_charging_is_already_paused(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            battery = root / 'BAT0'
+            battery.mkdir()
+            (battery / 'type').write_text('Battery\n', encoding='utf-8')
+            (battery / 'charge_control_start_threshold').write_text('20\n', encoding='utf-8')
+            (battery / 'charge_control_end_threshold').write_text('95\n', encoding='utf-8')
+            (battery / 'charge_behaviour').write_text('auto [inhibit-charge]\n', encoding='utf-8')
+
+            capability = detect_linux(root, root / 'no-thinkpad-module')
+
+        self.assertIn('resume-automatic-charging', capability.actions)
+
     def test_dell_windows_requires_an_adapter_even_when_the_vendor_tool_is_present(self):
         capability = detect_windows('Dell Inc.', r'C:\\Program Files\\Dell\\cctk.exe')
         self.assertEqual(capability.state, 'requires-vendor-adapter')

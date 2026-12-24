@@ -100,7 +100,7 @@ def detect_linux(
         )
 
     name, battery = next(iter(sorted(batteries.items())))
-    behaviours = (read_text(battery / 'charge_behaviour') or '').split()
+    behaviours = {value.strip('[]') for value in (read_text(battery / 'charge_behaviour') or '').split()}
     actions = ['set-thresholds']
     if 'inhibit-charge' in behaviours:
         actions.extend(['pause-charging', 'resume-automatic-charging'])
