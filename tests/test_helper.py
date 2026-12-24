@@ -177,6 +177,9 @@ class ChargeSentinelHelperTests(unittest.TestCase):
         self.assertEqual(result['battery'], 'BAT0')
         self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
 
+    def test_does_not_treat_an_inactive_safe_behaviour_as_active(self):
+        self.assertIsNone(HELPER.active_behaviour('[force-discharge] auto'))
+
     def test_restores_the_previous_behaviour_when_the_controller_rejects_a_write(self):
         original_write_value = HELPER.write_value
 
@@ -214,6 +217,46 @@ class ChargeSentinelHelperTests(unittest.TestCase):
             HELPER.read_text = original_read_text
 
         self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
+
+    def test_does_not_claim_behaviour_was_restored_when_rollback_is_ignored(self):
+        original_read_text = HELPER.read_text
+        original_write_value = HELPER.write_value
+        behaviour_reads = 0
+
+        def fail_initial_verification(path):
+            nonlocal behaviour_reads
+            if path.name == 'charge_behaviour':
+                behaviour_reads += 1
+                if behaviour_reads == 2:
+                    raise OSError('controller unavailable')
+            return original_read_text(path)
+
+        def ignore_restore(path, value):
+            if path.name == 'charge_behaviour' and value == 'auto':
+                return
+            original_write_value(path, value)
+
+        with patch.object(HELPER, 'read_text', side_effect=fail_initial_verification), \
+             patch.object(HELPER, 'write_value', side_effect=ignore_restore):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'could not restore'):
+                HELPER.set_behaviour('BAT0', 'inhibit-charge')
+
+    def test_reports_when_previous_behaviour_is_unknown(self):
+        (self.battery / 'charge_behaviour').write_text('auto inhibit-charge\n', encoding='utf-8')
+        original_read_text = HELPER.read_text
+        behaviour_reads = 0
+
+        def fail_verification(path):
+            nonlocal behaviour_reads
+            if path.name == 'charge_behaviour':
+                behaviour_reads += 1
+                if behaviour_reads == 2:
+                    raise OSError('controller unavailable')
+            return original_read_text(path)
+
+        with patch.object(HELPER, 'read_text', side_effect=fail_verification):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'previous behaviour is unknown'):
+                HELPER.set_behaviour('BAT0', 'inhibit-charge')
 
     def test_status_skips_an_attribute_that_disappears_during_a_scan(self):
         original_read_text = HELPER.read_text

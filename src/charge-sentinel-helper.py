@@ -123,8 +123,8 @@ def set_thresholds(name: str, start: int, end: int) -> dict[str, int | str]:
 
 def active_behaviour(value: str) -> str | None:
     bracketed = [candidate[1:-1] for candidate in value.split() if candidate.startswith('[') and candidate.endswith(']')]
-    if len(bracketed) == 1 and bracketed[0] in SAFE_BEHAVIOURS:
-        return bracketed[0]
+    if bracketed:
+        return bracketed[0] if len(bracketed) == 1 and bracketed[0] in SAFE_BEHAVIOURS else None
 
     known = [candidate for candidate in value.split() if candidate in SAFE_BEHAVIOURS]
     return known[0] if len(known) == 1 else None
@@ -159,13 +159,21 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
 
     if verification_error is not None or active_behaviour(applied_value) != behaviour:
         previous_behaviour = active_behaviour(previous_value)
-        if previous_behaviour is not None:
-            try:
-                write_value(behaviour_path, previous_behaviour)
-            except ChargeSentinelError as error:
-                raise ChargeSentinelError(
-                    'Could not apply the requested charging behaviour or restore the previous behaviour.'
-                ) from error
+        if previous_behaviour is None:
+            raise ChargeSentinelError(
+                'Could not apply the requested charging behaviour; the previous behaviour is unknown.'
+            ) from verification_error
+        try:
+            write_value(behaviour_path, previous_behaviour)
+            restored_behaviour = active_behaviour(read_text(behaviour_path))
+        except (ChargeSentinelError, OSError) as error:
+            raise ChargeSentinelError(
+                'Could not apply the requested charging behaviour or verify restoration of the previous behaviour.'
+            ) from error
+        if restored_behaviour != previous_behaviour:
+            raise ChargeSentinelError(
+                'Could not apply the requested charging behaviour or could not restore the previous behaviour.'
+            ) from verification_error
         if verification_error is not None:
             raise ChargeSentinelError(
                 'Could not verify the requested charging behaviour; previous behaviour was restored.'
