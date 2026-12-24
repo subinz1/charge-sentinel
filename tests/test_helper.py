@@ -126,6 +126,45 @@ class ChargeSentinelHelperTests(unittest.TestCase):
             '80\n',
         )
 
+    def test_does_not_claim_thresholds_were_restored_when_rollback_is_ignored(self):
+        original_write_value = HELPER.write_value
+
+        def fail_and_ignore_rollback(path, value):
+            if path.name == 'charge_control_start_threshold':
+                if value == 96:
+                    original_write_value(path, value)
+                    raise HELPER.ChargeSentinelError('simulated firmware failure')
+                if value == 75:
+                    return
+            original_write_value(path, value)
+
+        with patch.object(HELPER, 'write_value', side_effect=fail_and_ignore_rollback):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'previous values were not restored'):
+                HELPER.set_thresholds('BAT0', 96, 100)
+
+    def test_reports_when_restored_thresholds_cannot_be_verified(self):
+        original_read_text = HELPER.read_text
+        original_write_value = HELPER.write_value
+        start_reads = 0
+
+        def fail_restoration_read(path):
+            nonlocal start_reads
+            if path.name == 'charge_control_start_threshold':
+                start_reads += 1
+                if start_reads == 2:
+                    raise OSError('controller unavailable')
+            return original_read_text(path)
+
+        def fail_start_write(path, value):
+            if path.name == 'charge_control_start_threshold' and value == 96:
+                raise HELPER.ChargeSentinelError('controller rejected write')
+            original_write_value(path, value)
+
+        with patch.object(HELPER, 'read_text', side_effect=fail_restoration_read), \
+             patch.object(HELPER, 'write_value', side_effect=fail_start_write):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'verify'):
+                HELPER.set_thresholds('BAT0', 96, 100)
+
     def test_only_allows_safe_charge_behaviours(self):
         result = HELPER.set_behaviour('BAT0', 'inhibit-charge')
         self.assertEqual(result['battery'], 'BAT0')

@@ -35,8 +35,8 @@ sysfs path. See [the platform support matrix](docs/platform-support.md).
 Users can set custom values as well. A wide range such as 20% → 100% is technically valid on supported ThinkPads, but it is not the default because it does not limit time spent at a high state of charge.
 
 Firmware may still reject a syntactically valid threshold. The helper reads
-back every update and restores the prior values if the requested range was not
-applied.
+back every update, attempts to restore the previous values if it fails, and
+reports when it cannot verify that restoration.
 
 ## Architecture
 

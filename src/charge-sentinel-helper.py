@@ -104,6 +104,14 @@ def set_thresholds(name: str, start: int, end: int) -> dict[str, int | str]:
             raise ChargeSentinelError(
                 'Could not apply charge thresholds and could not restore ' + ', '.join(rollback_errors) + '.'
             ) from error
+        try:
+            restored = read_thresholds(start_path, end_path)
+        except ChargeSentinelError as verification_error:
+            raise ChargeSentinelError(
+                'Could not apply charge thresholds or verify that previous values were restored.'
+            ) from verification_error
+        if restored != (current_start, current_end):
+            raise ChargeSentinelError('Could not apply charge thresholds; previous values were not restored.') from error
         raise ChargeSentinelError('Could not apply charge thresholds; previous values were restored.') from error
 
     return {
