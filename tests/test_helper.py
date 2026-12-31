@@ -218,6 +218,19 @@ class ChargeSentinelHelperTests(unittest.TestCase):
 
         self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
 
+    def test_restores_previous_behaviour_after_a_partial_write_failure(self):
+        original_write_value = HELPER.write_value
+
+        def fail_after_setting_behaviour(path, value):
+            original_write_value(path, value)
+            if path.name == 'charge_behaviour' and value == 'inhibit-charge':
+                raise HELPER.ChargeSentinelError('simulated partial write')
+
+        with patch.object(HELPER, 'write_value', side_effect=fail_after_setting_behaviour):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'previous behaviour was restored'):
+                HELPER.set_behaviour('BAT0', 'inhibit-charge')
+        self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
+
     def test_does_not_claim_behaviour_was_restored_when_rollback_is_ignored(self):
         original_read_text = HELPER.read_text
         original_write_value = HELPER.write_value

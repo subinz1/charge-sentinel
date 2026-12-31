@@ -149,11 +149,11 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
     if behaviour not in advertised:
         raise ChargeSentinelError(f'The firmware does not support {behaviour}.')
 
-    write_value(behaviour_path, behaviour)
     try:
+        write_value(behaviour_path, behaviour)
         applied_value = read_text(behaviour_path)
         verification_error = None
-    except OSError as error:
+    except (ChargeSentinelError, OSError) as error:
         applied_value = ''
         verification_error = error
 
@@ -176,7 +176,7 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
             ) from verification_error
         if verification_error is not None:
             raise ChargeSentinelError(
-                'Could not verify the requested charging behaviour; previous behaviour was restored.'
+                'Could not apply or verify the requested charging behaviour; previous behaviour was restored.'
             ) from verification_error
         raise ChargeSentinelError('The battery controller did not accept the requested charging behaviour.')
 
