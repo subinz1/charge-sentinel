@@ -148,6 +148,9 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
     advertised = {value.strip('[]') for value in previous_value.split()}
     if behaviour not in advertised:
         raise ChargeSentinelError(f'The firmware does not support {behaviour}.')
+    previous_behaviour = active_behaviour(previous_value)
+    if previous_behaviour is None:
+        raise ChargeSentinelError('Cannot change charging behaviour because the previous behaviour is unknown.')
 
     try:
         write_value(behaviour_path, behaviour)
@@ -158,11 +161,6 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
         verification_error = error
 
     if verification_error is not None or active_behaviour(applied_value) != behaviour:
-        previous_behaviour = active_behaviour(previous_value)
-        if previous_behaviour is None:
-            raise ChargeSentinelError(
-                'Could not apply the requested charging behaviour; the previous behaviour is unknown.'
-            ) from verification_error
         try:
             write_value(behaviour_path, previous_behaviour)
             restored_behaviour = active_behaviour(read_text(behaviour_path))

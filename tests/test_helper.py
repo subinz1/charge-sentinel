@@ -267,9 +267,11 @@ class ChargeSentinelHelperTests(unittest.TestCase):
                     raise OSError('controller unavailable')
             return original_read_text(path)
 
-        with patch.object(HELPER, 'read_text', side_effect=fail_verification):
+        with patch.object(HELPER, 'read_text', side_effect=fail_verification), \
+             patch.object(HELPER, 'write_value') as write:
             with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'previous behaviour is unknown'):
                 HELPER.set_behaviour('BAT0', 'inhibit-charge')
+        write.assert_not_called()
 
     def test_status_skips_an_attribute_that_disappears_during_a_scan(self):
         original_read_text = HELPER.read_text
