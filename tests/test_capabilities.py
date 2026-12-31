@@ -16,6 +16,16 @@ from charge_sentinel_capabilities import (  # noqa: E402
 
 
 class ChargeCapabilitiesTests(unittest.TestCase):
+    def test_linux_ignores_a_battery_with_invalid_type_encoding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            battery = root / 'BAT0'
+            battery.mkdir()
+            (battery / 'type').write_bytes(b'\xff')
+            (battery / 'charge_control_start_threshold').write_text('20\n')
+            (battery / 'charge_control_end_threshold').write_text('80\n')
+            self.assertEqual(detect_linux(root, root / 'no-thinkpad-module').state, 'unsupported')
+
     def test_linux_handles_an_unreadable_or_invalid_power_supply_root(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory) / 'not-a-directory'

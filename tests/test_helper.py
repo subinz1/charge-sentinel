@@ -307,6 +307,12 @@ class ChargeSentinelHelperTests(unittest.TestCase):
         self.assertTrue(result['supported'])
         self.assertNotIn('capacity', result['batteries'][0])
 
+    def test_status_skips_an_attribute_with_invalid_encoding(self):
+        (self.battery / 'capacity').write_bytes(b'\xff')
+        result = HELPER.status()
+        self.assertTrue(result['supported'])
+        self.assertNotIn('capacity', result['batteries'][0])
+
     def test_status_is_json_serializable(self):
         json.dumps(HELPER.status())
 

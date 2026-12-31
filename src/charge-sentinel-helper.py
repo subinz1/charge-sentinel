@@ -196,7 +196,7 @@ def status() -> dict[str, object]:
             if path.is_file():
                 try:
                     values[attribute] = read_text(path)
-                except OSError:
+                except (OSError, UnicodeError):
                     continue
         items.append(values)
     return {
