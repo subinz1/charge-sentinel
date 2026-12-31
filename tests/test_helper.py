@@ -231,6 +231,23 @@ class ChargeSentinelHelperTests(unittest.TestCase):
                 HELPER.set_behaviour('BAT0', 'inhibit-charge')
         self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
 
+    def test_restores_behaviour_after_invalid_readback_encoding(self):
+        original_read_text = HELPER.read_text
+        behaviour_reads = 0
+
+        def invalid_readback(path):
+            nonlocal behaviour_reads
+            if path.name == 'charge_behaviour':
+                behaviour_reads += 1
+                if behaviour_reads == 2:
+                    raise UnicodeDecodeError('utf-8', b'\xff', 0, 1, 'invalid')
+            return original_read_text(path)
+
+        with patch.object(HELPER, 'read_text', side_effect=invalid_readback):
+            with self.assertRaisesRegex(HELPER.ChargeSentinelError, 'previous behaviour was restored'):
+                HELPER.set_behaviour('BAT0', 'inhibit-charge')
+        self.assertEqual((self.battery / 'charge_behaviour').read_text(encoding='utf-8'), 'auto\n')
+
     def test_does_not_claim_behaviour_was_restored_when_rollback_is_ignored(self):
         original_read_text = HELPER.read_text
         original_write_value = HELPER.write_value

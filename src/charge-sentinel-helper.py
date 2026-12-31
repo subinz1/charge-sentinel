@@ -142,7 +142,7 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
 
     try:
         previous_value = read_text(behaviour_path)
-    except OSError as error:
+    except (OSError, UnicodeError) as error:
         raise ChargeSentinelError('Could not read supported charge behaviours.') from error
 
     advertised = {value.strip('[]') for value in previous_value.split()}
@@ -156,7 +156,7 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
         write_value(behaviour_path, behaviour)
         applied_value = read_text(behaviour_path)
         verification_error = None
-    except (ChargeSentinelError, OSError) as error:
+    except (ChargeSentinelError, OSError, UnicodeError) as error:
         applied_value = ''
         verification_error = error
 
@@ -164,7 +164,7 @@ def set_behaviour(name: str, behaviour: str) -> dict[str, str]:
         try:
             write_value(behaviour_path, previous_behaviour)
             restored_behaviour = active_behaviour(read_text(behaviour_path))
-        except (ChargeSentinelError, OSError) as error:
+        except (ChargeSentinelError, OSError, UnicodeError) as error:
             raise ChargeSentinelError(
                 'Could not apply the requested charging behaviour or verify restoration of the previous behaviour.'
             ) from error
